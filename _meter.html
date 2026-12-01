@@ -1,0 +1,17 @@
+{# 강도 막대 (기능02) - 검사 결과와 추천 비밀번호에서 같이 쓴다 #}
+{% macro meter(sc, grade_order) %}
+<div class="meter {{ sc.css }}">
+  <div class="meter-row">
+    <div class="meter-track" role="meter" aria-valuemin="0" aria-valuemax="100"
+         aria-valuenow="{{ sc.score }}" aria-label="강도 {{ sc.grade }} {{ sc.score }}점">
+      <div class="meter-fill" style="width: {{ sc.score }}%"></div>
+    </div>
+    <p class="meter-label"><strong>{{ sc.grade }}</strong> ({{ sc.score }}점)</p>
+  </div>
+  <ol class="meter-scale" aria-hidden="true">
+    {% for g in grade_order %}
+      <li {% if g == sc.grade %}class="current"{% endif %}>{{ g }}</li>
+    {% endfor %}
+  </ol>
+</div>
+{% endmacro %}

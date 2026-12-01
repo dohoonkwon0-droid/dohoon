@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "_meter.html" import meter %}
+
+{% block content %}
+
+{# 1) 비밀번호 입력 #}
+<section class="card" aria-labelledby="t-input">
+  <h2 id="t-input">비밀번호 검사</h2>
+  <form method="post" action="{{ url_for('index') }}#result" class="check-form">
+    <label for="password" class="field-label">검사할 비밀번호</label>
+    <div class="input-row">
+      <input type="password" id="password" name="password" maxlength="128"
+             autocomplete="off" spellcheck="false" autocapitalize="off"
+             placeholder="비밀번호를 입력하세요" required>
+      <button type="button" class="btn btn-ghost" id="toggle-pw" aria-controls="password"
+              aria-pressed="false">보기</button>
+      <button type="submit" class="btn btn-primary">검사하기</button>
+    </div>
+  </form>
+  <p class="policy-line">현재 정책: {{ policy_text }}
+    <a href="{{ url_for('policy_page') }}">바꾸기</a></p>
+  {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+</section>
+
+{# 2) 기능01 조건별 결과 #}
+<section class="card" id="result" aria-labelledby="t-cond">
+  <h2 id="t-cond">조건별 결과</h2>
+  {% if result %}
+    <p class="summary">{{ result.total }}개 조건 중 <strong>{{ result.passed }}개</strong> 통과</p>
+    <ul class="cond-list">
+      {% for c in result.conditions %}
+        <li class="{{ 'pass' if c.ok else 'fail' }}">
+          <span class="cond-mark">{{ '✔ 통과' if c.ok else '✘ 미통과' }}</span>
+          <span class="cond-name">{{ c.name }}</span>
+          <span class="cond-detail">{{ c.detail }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">비밀번호를 입력하고 [검사하기]를 누르면 정책 조건마다 통과 여부가 여기에 나옵니다.</p>
+  {% endif %}
+</section>
+
+{# 3) 기능02 강도 막대 + 기능03 감점 이유 #}
+<section class="card" aria-labelledby="t-meter">
+  <h2 id="t-meter">강도</h2>
+  {% if result %}
+    {% if not result.policy_ok %}
+      <p class="badge-unmet">정책 미충족: 통과하지 못한 조건이 {{ result.total - result.passed }}개 있습니다</p>
+    {% endif %}
+    {{ meter(result.score, grade_order) }}
+    <p class="breakdown">{{ result.score.breakdown }}</p>
+    {% if result.score.reasons %}
+      <ul class="reason-list">
+        {% for r in result.score.reasons %}<li>✘ {{ r }}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="no-penalty">감점된 패턴이 없습니다.</p>
+    {% endif %}
+  {% else %}
+    <p class="empty">검사하면 0~100점 강도 점수와 등급이 막대로 나옵니다.</p>
+  {% endif %}
+</section>
+
+{# 4) 기능04 추천 비밀번호 #}
+<section class="card" id="recommend" aria-labelledby="t-gen">
+  <h2 id="t-gen">추천 비밀번호</h2>
+  <form method="post" action="{{ url_for('generate') }}#recommend" class="gen-form">
+    <fieldset class="length-pick">
+      <legend class="field-label">길이</legend>
+      {% for n, allowed in gen_lengths %}
+        <label class="chip {% if not allowed %}chip-off{% endif %}">
+          <input type="radio" name="length" value="{{ n }}"
+                 {% if not allowed %}disabled{% endif %}
+                 {% if (gen and gen.length == n) or (not gen and n == 16) %}checked{% endif %}>
+          <span>{{ n }}자</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit" class="btn btn-primary">{{ '다시 만들기' if gen else '추천 비밀번호 만들기' }}</button>
+  </form>
+
+  {% if gen %}
+    <div class="gen-box">
+      <code class="gen-pw" id="gen-pw">{{ gen.password }}</code>
+      <button type="button" class="btn btn-ghost" id="copy-btn">복사</button>
+      <span class="copy-status" id="copy-status" role="status" aria-live="polite"></span>
+    </div>
+    {{ meter(gen.score, grade_order) }}
+  {% endif %}
+  <p class="fineprint">Python secrets 모듈로 만듭니다. 헷갈리는 문자 0 O o 1 l I는 넣지 않습니다.
+    추천 비밀번호는 서버에 저장되지 않습니다.</p>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // 비밀번호 보기 / 숨기기
+  const pw = document.getElementById("password");
+  const toggle = document.getElementById("toggle-pw");
+  toggle.addEventListener("click", () => {
+    const show = pw.type === "password";
+    pw.type = show ? "text" : "password";
+    toggle.textContent = show ? "숨기기" : "보기";
+    toggle.setAttribute("aria-pressed", String(show));
+  });
+
+  // 추천 비밀번호 복사
+  const copyBtn = document.getElementById("copy-btn");
+  if (copyBtn) {
+    const status = document.getElementById("copy-status");
+    copyBtn.addEventListener("click", async () => {
+      const text = document.getElementById("gen-pw").textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const t = document.createElement("textarea");
+        t.value = text; document.body.appendChild(t); t.select();
+        document.execCommand("copy"); t.remove();
+      }
+      status.textContent = "복사했습니다";
+      setTimeout(() => { status.textContent = ""; }, 2000);
+    });
+  }
+</script>
+{% endblock %}

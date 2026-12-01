@@ -1,0 +1,12 @@
+# 실행하면 자동으로 생기는 파일 (올리지 않음)
+password_checker.db
+__pycache__/
+*.pyc
+
+# 개인 환경 파일
+.venv/
+venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

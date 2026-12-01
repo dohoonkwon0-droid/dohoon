@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}검사 기록 - 비밀번호 정책 검사기{% endblock %}
+
+{% block content %}
+<section class="card" aria-labelledby="t-count">
+  <h2 id="t-count">등급별 개수</h2>
+  <ul class="count-list">
+    {% for grade, n in counts %}
+      <li class="{{ grade_css[grade] }}">
+        <span class="count-name">{{ grade }}</span>
+        <span class="count-bar"><span style="width: {{ (n / max_count * 100) | round(1) }}%"></span></span>
+        <span class="count-n">{{ n }}개</span>
+      </li>
+    {% endfor %}
+  </ul>
+  <p class="fineprint">기록에는 비밀번호 원문과 해시값을 저장하지 않고, 길이와 점수 같은 결과만 저장합니다.</p>
+</section>
+
+<section class="card" aria-labelledby="t-hist">
+  <div class="card-head">
+    <h2 id="t-hist">검사 기록 <span class="muted">{{ rows | length }}건</span></h2>
+    {% if rows %}
+      <form method="post" action="{{ url_for('history_clear') }}"
+            onsubmit="return confirm('정말 모두 삭제할까요?');">
+        <button type="submit" class="btn btn-danger">전체 삭제</button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="hist">
+        <thead>
+          <tr>
+            <th scope="col">번호</th><th scope="col">검사 시각</th><th scope="col">길이</th>
+            <th scope="col">점수</th><th scope="col">등급</th><th scope="col">통과 조건</th>
+            <th scope="col">적용 정책</th><th scope="col">감점 이유</th><th scope="col"><span class="sr">삭제</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <td class="num">{{ r.id }}</td>
+              <td class="nowrap">{{ r.checked_at }}</td>
+              <td class="num">{{ r.length }}자</td>
+              <td class="num">{{ r.score }}</td>
+              <td><span class="grade-tag {{ grade_css[r.grade] }}">{{ r.grade }}</span></td>
+              <td class="num">{{ r.passed }}/{{ r.total }}</td>
+              <td class="nowrap">{{ r.policy_label }}</td>
+              <td class="reasons">{{ r.reasons or '없음' }}</td>
+              <td>
+                <form method="post" action="{{ url_for('history_delete', record_id=r.id) }}">
+                  <button type="submit" class="btn btn-small">삭제</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">아직 검사 기록이 없습니다. <a href="{{ url_for('index') }}">검사 화면</a>에서 비밀번호를 검사하면 여기에 쌓입니다.</p>
+  {% endif %}
+</section>
+{% endblock %}

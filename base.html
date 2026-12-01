@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}비밀번호 정책 검사기{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{{ url_for('index') }}">비밀번호 정책 검사기</a>
+      <nav class="menu" aria-label="메뉴">
+        <a href="{{ url_for('index') }}" {% if active == 'check' %}aria-current="page"{% endif %}>검사</a>
+        <a href="{{ url_for('history') }}" {% if active == 'history' %}aria-current="page"{% endif %}>검사 기록</a>
+        <a href="{{ url_for('policy_page') }}" {% if active == 'policy' %}aria-current="page"{% endif %}>정책 설정</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <p class="notice notice-{{ category }}" role="status">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
